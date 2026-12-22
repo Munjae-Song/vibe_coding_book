@@ -5,3 +5,5 @@
 003_GUI_CSV_to_DB/data/DS_PRDT_0275V_555_21.csv
 003_GUI_CSV_to_DB/data/TEST_PRDT_0100V_500_23.csv
 003_GUI_CSV_to_DB/data/DS_PRDT_0220V_805_20.csv
+004_QC_with_GUI/vibe_coding.db
+005_QC_with_web/vibe_coding.db

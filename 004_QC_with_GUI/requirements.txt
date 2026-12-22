@@ -1,0 +1,20 @@
+# 품질 관리(QC) GUI 프로그램 의존성 패키지
+# Python 3.8 이상 권장
+
+# 데이터 처리
+numpy>=1.24.0
+pandas>=2.0.0
+
+# 그래프 시각화
+matplotlib>=3.7.0
+
+# 캘린더 위젯
+tkcalendar>=1.6.1
+
+# 마우스 호버 시 값 표시
+mplcursors>=0.5.2
+
+# Babel (tkcalendar 한국어 로케일 지원)
+babel>=2.12.0
+
+

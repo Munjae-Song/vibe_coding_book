@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<!--
+품질 관리(QC) 웹 애플리케이션 - 메인 페이지
+===========================================
+이 HTML 파일은 품질 데이터를 시각화하는 메인 페이지입니다.
+
+구성:
+- 상단: 스펙 선택, 캘린더, 실행 버튼
+- 좌측: Capacitance 관련 그래프 및 통계
+- 우측: Loss 관련 그래프 및 통계
+
+사용 라이브러리:
+- Chart.js: 그래프 시각화
+- Flatpickr: 캘린더 선택
+- Tabulator: 그리드 테이블
+-->
+<html lang="ko">
+<head>
+    <!-- 문서 설정 -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>품질 관리(QC) 웹 애플리케이션</title>
+    
+    <!-- 외부 라이브러리 CDN -->
+    <!-- Chart.js: 그래프 라이브러리 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- Flatpickr: 날짜 선택 캘린더 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_blue.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ko.js"></script>
+    
+    <!-- Tabulator: 그리드 테이블 라이브러리 -->
+    <link href="https://unpkg.com/tabulator-tables@5.5.0/dist/css/tabulator.min.css" rel="stylesheet">
+    <script type="text/javascript" src="https://unpkg.com/tabulator-tables@5.5.0/dist/js/tabulator.min.js"></script>
+    
+    <!-- 커스텀 스타일시트 -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- 한글 웹폰트 (Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- ========================================== -->
+    <!-- 헤더 영역: 제목 및 설명 -->
+    <!-- ========================================== -->
+    <header class="header">
+        <div class="header-content">
+            <h1>📊 품질 관리(QC) 웹 애플리케이션</h1>
+            <p class="subtitle">캐패시터 제조 품질 데이터 분석 및 시각화 시스템</p>
+        </div>
+    </header>
+    
+    <!-- ========================================== -->
+    <!-- 컨트롤 패널: 스펙 선택, 날짜 선택, 실행 버튼 -->
+    <!-- ========================================== -->
+    <section class="control-panel">
+        <div class="control-group">
+            <!-- 스펙 선택 -->
+            <div class="control-item">
+                <label for="spec-select">🔧 스펙 선택:</label>
+                <select id="spec-select" class="form-control">
+                    {% for spec in specs %}
+                    <option value="{{ spec }}">{{ spec }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- 날짜 선택 -->
+            <div class="control-item">
+                <label for="date-input">📅 분석 날짜:</label>
+                <input type="text" id="date-input" class="form-control" 
+                       placeholder="날짜 선택" value="2020-06-15">
+            </div>
+            
+            <!-- 분석 실행 버튼 -->
+            <div class="control-item">
+                <button id="analyze-btn" class="btn btn-primary">
+                    🔍 분석 실행
+                </button>
+            </div>
+        </div>
+        
+        <!-- 상태 표시 -->
+        <div class="status-bar">
+            <span id="status-text">날짜를 선택하고 분석을 실행하세요.</span>
+            <span id="data-count"></span>
+        </div>
+    </section>
+    
+    <!-- ========================================== -->
+    <!-- 메인 컨텐츠 영역: 좌측(Capacitance) / 우측(Loss) -->
+    <!-- ========================================== -->
+    <main class="main-content">
+        <!-- ==================== -->
+        <!-- 좌측: Capacitance 분석 -->
+        <!-- ==================== -->
+        <div class="analysis-panel capacitance-panel">
+            <h2 class="panel-title">⚡ Capacitance 분석</h2>
+            
+            <!-- 탭 네비게이션 -->
+            <div class="tab-container">
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="cap-mean-std">평균/표준편차</button>
+                    <button class="tab-btn" data-tab="cap-cpk-ppk">CPK/PPK</button>
+                    <button class="tab-btn" data-tab="cap-histogram">히스토그램</button>
+                    <button class="tab-btn" data-tab="cap-statistics">통계 요약</button>
+                </div>
+                
+                <!-- 탭 컨텐츠: 평균/표준편차 그래프 -->
+                <div id="cap-mean-std" class="tab-content active">
+                    <div class="chart-container">
+                        <canvas id="cap-mean-std-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 탭 컨텐츠: CPK/PPK 그래프 -->
+                <div id="cap-cpk-ppk" class="tab-content">
+                    <div class="chart-container">
+                        <canvas id="cap-cpk-ppk-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 탭 컨텐츠: 히스토그램 -->
+                <div id="cap-histogram" class="tab-content">
+                    <div class="chart-container">
+                        <canvas id="cap-histogram-chart"></canvas>
+                    </div>
+                    <div class="histogram-info" id="cap-histogram-info"></div>
+                </div>
+                
+                <!-- 탭 컨텐츠: 통계 요약 테이블 -->
+                <div id="cap-statistics" class="tab-content">
+                    <div id="cap-stats-table"></div>
+                    <button class="btn btn-secondary copy-btn" onclick="copyCapStats()">
+                        📋 전체 복사
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ==================== -->
+        <!-- 우측: Loss 분석 -->
+        <!-- ==================== -->
+        <div class="analysis-panel loss-panel">
+            <h2 class="panel-title">📉 Loss 분석</h2>
+            
+            <!-- 탭 네비게이션 -->
+            <div class="tab-container">
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="loss-mean-std">평균/표준편차</button>
+                    <button class="tab-btn" data-tab="loss-cpk-ppk">CPK/PPK</button>
+                    <button class="tab-btn" data-tab="loss-histogram">히스토그램</button>
+                    <button class="tab-btn" data-tab="loss-statistics">통계 요약</button>
+                </div>
+                
+                <!-- 탭 컨텐츠: 평균/표준편차 그래프 -->
+                <div id="loss-mean-std" class="tab-content active">
+                    <div class="chart-container">
+                        <canvas id="loss-mean-std-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 탭 컨텐츠: CPK/PPK 그래프 -->
+                <div id="loss-cpk-ppk" class="tab-content">
+                    <div class="chart-container">
+                        <canvas id="loss-cpk-ppk-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 탭 컨텐츠: 히스토그램 -->
+                <div id="loss-histogram" class="tab-content">
+                    <div class="chart-container">
+                        <canvas id="loss-histogram-chart"></canvas>
+                    </div>
+                    <div class="histogram-info" id="loss-histogram-info"></div>
+                </div>
+                
+                <!-- 탭 컨텐츠: 통계 요약 테이블 -->
+                <div id="loss-statistics" class="tab-content">
+                    <div id="loss-stats-table"></div>
+                    <button class="btn btn-secondary copy-btn" onclick="copyLossStats()">
+                        📋 전체 복사
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- ========================================== -->
+    <!-- 푸터 영역 -->
+    <!-- ========================================== -->
+    <footer class="footer">
+        <p>© 2025 품질 관리(QC) 웹 애플리케이션 | FastAPI + Chart.js</p>
+    </footer>
+    
+    <!-- 로딩 오버레이 -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>분석 중...</p>
+    </div>
+    
+    <!-- 커스텀 JavaScript -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
+
+
+
+
